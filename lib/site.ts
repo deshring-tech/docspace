@@ -3,15 +3,29 @@
  * needs the brand name or canonical URL (metadata, sitemap, robots, JSON-LD,
  * OG images).
  *
- * The URL is environment-driven so deployment never requires a code change:
- * set NEXT_PUBLIC_SITE_URL in the hosting environment. It falls back to the
- * local dev origin so previews and `npm run build` work with zero config.
+ * Resolution order, so a deploy is correct with zero manual configuration:
+ *   1. NEXT_PUBLIC_SITE_URL — explicit override, if set.
+ *   2. VERCEL_PROJECT_PRODUCTION_URL — set automatically by Vercel at build
+ *      and runtime: the project's shortest production domain (a custom domain
+ *      once one is added, otherwise the vercel.app one). It has no scheme.
+ *   3. The local dev origin, so `npm run build` works anywhere.
+ *
+ * Preview deployments deliberately also resolve to production: canonical tags
+ * must always point at the real site, never at a throwaway preview URL.
  */
 
-const RAW_URL = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:4680";
+const LOCAL_ORIGIN = "http://localhost:4680";
+
+function resolveSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit;
+  const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProduction) return `https://${vercelProduction}`;
+  return LOCAL_ORIGIN;
+}
 
 /** Canonical origin with any trailing slash removed. */
-export const SITE_URL = RAW_URL.replace(/\/+$/, "");
+export const SITE_URL = resolveSiteUrl().replace(/\/+$/, "");
 
 export const SITE = {
   name: "DocSpace",

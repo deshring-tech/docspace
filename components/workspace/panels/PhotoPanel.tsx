@@ -323,7 +323,7 @@ export function PhotoPanel({ files, initialPresetId }: PhotoPanelProps) {
               onChange={(e) =>
                 setTransform((prev) => ({ ...prev, zoom: Number(e.target.value) / 100 }))
               }
-              className="flex-1 accent-[--color-accent]"
+              className="flex-1 accent-accent"
             />
             <span className="w-10 text-right text-bright">
               {Math.round(transform.zoom * 100)}%
@@ -342,7 +342,7 @@ export function PhotoPanel({ files, initialPresetId }: PhotoPanelProps) {
               type="checkbox"
               checked={whiten}
               onChange={(e) => setWhiten(e.target.checked)}
-              className="accent-[--color-accent]"
+              className="accent-accent"
             />
             Whiten background
           </label>
@@ -356,7 +356,7 @@ export function PhotoPanel({ files, initialPresetId }: PhotoPanelProps) {
                   max={60}
                   value={tolerance}
                   onChange={(e) => setTolerance(Number(e.target.value))}
-                  className="flex-1 accent-[--color-accent]"
+                  className="flex-1 accent-accent"
                 />
                 <span className="w-8 text-right text-bright">{tolerance}</span>
               </label>

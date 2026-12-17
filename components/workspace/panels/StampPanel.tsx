@@ -59,7 +59,7 @@ export function StampPanel({ files }: { files: WorkspaceFile[] }) {
             type="checkbox"
             checked={useWatermark}
             onChange={(e) => setUseWatermark(e.target.checked)}
-            className="accent-[--color-accent]"
+            className="accent-accent"
           />
           Watermark
         </label>
@@ -79,7 +79,7 @@ export function StampPanel({ files }: { files: WorkspaceFile[] }) {
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
             disabled={!useWatermark}
-            className="w-28 accent-[--color-accent]"
+            className="w-28 accent-accent"
           />
           <span className="w-8 text-bright">{opacity}%</span>
         </label>
@@ -90,7 +90,7 @@ export function StampPanel({ files }: { files: WorkspaceFile[] }) {
           type="checkbox"
           checked={pageNumbers}
           onChange={(e) => setPageNumbers(e.target.checked)}
-          className="accent-[--color-accent]"
+          className="accent-accent"
         />
         Add page numbers (1 / N, bottom center)
       </label>

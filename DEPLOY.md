@@ -24,22 +24,23 @@ Every future `git push` to `main` redeploys automatically.
 
 ## 3. Environment variables
 
-Only the first is required. See `.env.example` for the full list.
+None are required on Vercel. See `.env.example` for the full list.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | **Yes** | Canonical URL for SEO, sitemap, Open Graph. Set to your live URL (e.g. `https://docspace.vercel.app`, later your domain). |
+| `NEXT_PUBLIC_SITE_URL` | No (on Vercel) | Canonical URL override for SEO, sitemap, Open Graph. On Vercel it is detected automatically from `VERCEL_PROJECT_PRODUCTION_URL`; set it only to force a specific domain, or when hosting elsewhere. |
 | `NEXT_PUBLIC_ANALYTICS_DOMAIN` | No | Enables cookieless analytics. Leave blank to keep analytics off. |
 | `NEXT_PUBLIC_ANALYTICS_SRC` | No | Custom analytics script (self-hosted). |
 | `NEXT_PUBLIC_TESSERACT_*`, `NEXT_PUBLIC_TESSDATA_URL` | No | Self-host the OCR engine/models instead of the default CDN. |
 
-After first deploy, set `NEXT_PUBLIC_SITE_URL` to the real URL and redeploy so
-canonical tags, `sitemap.xml`, and `robots.txt` point at the right host.
+Canonical tags, `sitemap.xml` and `robots.txt` use the project's production
+domain automatically (`lib/site.ts`), so there is no post-deploy step.
 
 ## 4. Custom domain (when ready)
 
 In Vercel: **Project → Settings → Domains → Add**. Point your domain's DNS as
-instructed, then update `NEXT_PUBLIC_SITE_URL` to the domain and redeploy.
+instructed, then redeploy once — the canonical URL switches to the custom
+domain by itself.
 
 ## 5. After going live — start the SEO clock
 

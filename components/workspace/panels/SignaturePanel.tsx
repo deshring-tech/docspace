@@ -127,7 +127,7 @@ export function SignaturePanel({ files }: { files: WorkspaceFile[] }) {
             max={100}
             value={bias}
             onChange={(e) => setBias(Number(e.target.value))}
-            className="w-40 accent-[--color-accent]"
+            className="w-40 accent-accent"
           />
           <span className="w-8 text-right text-bright">{bias}</span>
         </label>

@@ -129,7 +129,9 @@ export function ChatWorkspace() {
 
   return (
     <div
-      className="mx-auto max-w-3xl px-4 py-6 flex flex-col h-[calc(100vh-3.5rem)]"
+      // dvh, not vh: on phones vh includes the area behind the URL bar, which
+      // would push the composer under the browser chrome.
+      className="mx-auto max-w-3xl px-4 py-6 flex flex-col h-[calc(100dvh-3.5rem)]"
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);

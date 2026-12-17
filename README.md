@@ -51,10 +51,11 @@ with other local projects on 3000/5173/8080).
 ## Deploying
 
 The app is a static/serverless Next.js build — deploy to any Next-compatible
-host (Vercel, Netlify, Cloudflare, a Node server). One required setting:
+host (Vercel, Netlify, Cloudflare, a Node server). On Vercel no settings are
+required; elsewhere, set the canonical URL:
 
 ```
-NEXT_PUBLIC_SITE_URL=https://your-domain.com   # canonical URL for SEO/OG/sitemap
+NEXT_PUBLIC_SITE_URL=https://your-domain.com   # optional on Vercel (auto-detected)
 ```
 
 See `.env.example`. Everything else (favicon, OG image, robots, sitemap,
