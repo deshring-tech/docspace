@@ -12,16 +12,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CommandPalette } from "./CommandPalette";
 import { DropZone } from "./DropZone";
 import { PresetChips } from "./PresetChips";
-import { CompressPanel } from "./panels/CompressPanel";
-import { ConvertPanel } from "./panels/ConvertPanel";
-import { ImagesToPdfPanel } from "./panels/ImagesToPdfPanel";
-import { MergePanel } from "./panels/MergePanel";
-import { PagesPanel } from "./panels/PagesPanel";
-import { OcrPanel } from "./panels/OcrPanel";
-import { PhotoPanel } from "./panels/PhotoPanel";
-import { SignaturePanel } from "./panels/SignaturePanel";
-import { SplitPanel } from "./panels/SplitPanel";
-import { StampPanel } from "./panels/StampPanel";
+import {
+  CompressPanel,
+  ConvertPanel,
+  ImagesToPdfPanel,
+  MergePanel,
+  OcrPanel,
+  PagesPanel,
+  PhotoPanel,
+  SignaturePanel,
+  SplitPanel,
+  StampPanel,
+  preloadPanels,
+} from "./panels/lazy";
+import { whenIdle } from "@/lib/idle";
 import { getPageCount, hasTextLayer } from "@/lib/pdf/pdfjs";
 import { detectFileKind } from "@/lib/files";
 import { formatBytes } from "@/lib/format";
@@ -83,6 +87,9 @@ export function Workspace({ initialAction, initialPresetId, initialMaxKb }: Work
   );
   /** Empty-state preset launcher visibility. */
   const [showPresets, setShowPresets] = useState(false);
+
+  // Warm the tool chunks once the page is idle: instant tools, offline-ready.
+  useEffect(() => whenIdle(preloadPanels), []);
 
   // Ctrl+K / Cmd+K opens the command palette anywhere in the workspace.
   useEffect(() => {

@@ -28,6 +28,9 @@ export async function openPdf(data: ArrayBuffer): Promise<PDFDocumentProxy> {
     standardFontDataUrl: "/standard_fonts/",
     cMapUrl: "/cmaps/",
     cMapPacked: true,
+    // The CSP disallows eval; tell pdf.js up front instead of letting it probe
+    // with `new Function` (which would log a policy violation each time).
+    isEvalSupported: false,
   }).promise;
 }
 

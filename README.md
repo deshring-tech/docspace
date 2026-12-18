@@ -93,7 +93,10 @@ components/
   ui/                         Button, Spinner, ResultCard primitives
 
 lib/
-  site.ts                  Single source of truth: brand + env-driven URL
+  site.ts                  Single source of truth: brand + canonical URL
+                           (env override → Vercel production domain → local)
+  security/headers.ts      CSP + security headers (used by next.config.ts)
+  idle.ts                  Run work when the browser is idle (chunk warming)
   image/compressImage.ts   Exact-KB image engine (quality binary search)
   pdf/compressPdf.ts       PDF → target-KB engine (render + re-encode ladder)
   pdf/pages.ts             merge / rebuild(reorder+rotate+delete) / split / ranges
@@ -133,6 +136,17 @@ tests/                       Vitest suites over the pure-logic cores (npm test)
   worse.
 - **PDF export from the pad is Latin-only for now** (pdf-lib standard fonts);
   DOCX export is full Unicode. Embedding a Unicode font is the known next step.
+- **"Files never leave your device" is enforced, not just promised.** The
+  Content-Security-Policy (`lib/security/headers.ts`) only lets the page send
+  data to itself and the public CDN serving the OCR engine/models. Scripts
+  allow `'unsafe-inline'` because Next.js inlines hydration data and nonces
+  would force dynamic rendering — the policy targets exfiltration, framing and
+  plugins, and the app renders no untrusted HTML.
+- **Heavy libraries load on demand.** Workspace panels, the chat executor and
+  the pad's PDF/Word exporters are split out (pdf-lib, JSZip, docx), then
+  warmed when the browser is idle (`lib/idle.ts`, skipped on Data Saver) so
+  tools still open instantly and stay cached for offline use. First-load JS:
+  home 329→113 kB, chat 318→108 kB, write 517→239 kB (gzipped).
 
 ## Roadmap (post-MVP)
 

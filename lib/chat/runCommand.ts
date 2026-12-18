@@ -10,6 +10,7 @@
  * conversion) or that are inherently interactive (precise page rotation) return
  * a clear explanation instead of a wrong result.
  */
+import { CHAT_CAPABILITIES } from "./capabilities";
 import { ChatIntent } from "./intent";
 import { ProcessedResult, WorkspaceFile } from "@/lib/types";
 import { baseName, formatBytes } from "@/lib/format";
@@ -47,16 +48,6 @@ function images(files: WorkspaceFile[]) {
   return files.filter((f) => f.kind === "image");
 }
 
-/** What chat can do — surfaced when a request isn't understood. */
-export const CHAT_CAPABILITIES = [
-  "Compress to an exact size — “compress to 200 KB”",
-  "Resize for an exam/visa — “make it UPSC photo size”",
-  "Convert — “convert to PDF”, “to PNG”",
-  "Merge / split — “merge these”, “extract pages 2-5”",
-  "OCR — “extract the text”, “make it searchable”",
-  "Signature — “extract my signature”",
-  "Watermark — “add a CONFIDENTIAL watermark”",
-];
 
 export async function executeChat(
   intent: ChatIntent,

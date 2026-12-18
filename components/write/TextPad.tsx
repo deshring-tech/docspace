@@ -12,13 +12,19 @@ import ImageExtension from "@tiptap/extension-image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { tiptapToBlocks } from "@/lib/doc/fromTiptap";
-import { docToPdf } from "@/lib/export/docToPdf";
-import { docToDocx } from "@/lib/export/docToDocx";
 import { docToHtml, docToMarkdown, docToPlainText } from "@/lib/export/docToText";
 import { parseBlocks } from "@/lib/export/markdown";
 import { PAD_TEMPLATES } from "@/lib/doc/templates";
 import { extractSignature } from "@/lib/image/extractSignature";
 import { downloadBlob } from "@/lib/download";
+import { whenIdle } from "@/lib/idle";
+
+/**
+ * The PDF and Word exporters pull in pdf-lib and docx, which are only needed
+ * when the user exports — so they load on demand (and are warmed on idle).
+ */
+const loadPdfExporter = () => import("@/lib/export/docToPdf");
+const loadDocxExporter = () => import("@/lib/export/docToDocx");
 
 const DOC_KEY = "docspace-pad-doc"; // Tiptap JSON draft
 const LEGACY_KEY = "docspace-pad-draft"; // old plain-text draft (migrated once)
@@ -130,6 +136,16 @@ export function TextPad() {
     },
   });
 
+  // Warm the exporters once idle: export stays instant and works offline.
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void loadPdfExporter().catch(() => {});
+        void loadDocxExporter().catch(() => {});
+      }),
+    [],
+  );
+
   // Load draft/import once the (client-only) editor exists.
   useEffect(() => {
     if (editor && editor.isEmpty) {
@@ -185,10 +201,10 @@ export function TextPad() {
       const blocks = tiptapToBlocks(editor.getJSON());
       switch (format) {
         case "pdf":
-          downloadBlob(await docToPdf(blocks), `${filename}.pdf`);
+          downloadBlob(await (await loadPdfExporter()).docToPdf(blocks), `${filename}.pdf`);
           break;
         case "docx":
-          downloadBlob(await docToDocx(blocks), `${filename}.docx`);
+          downloadBlob(await (await loadDocxExporter()).docToDocx(blocks), `${filename}.docx`);
           break;
         case "md":
           downloadBlob(

@@ -13,11 +13,18 @@ import { ResultCard } from "@/components/ui/ResultCard";
 import { downloadBlob } from "@/lib/download";
 import { detectFileKind } from "@/lib/files";
 import { formatBytes } from "@/lib/format";
+import { CHAT_CAPABILITIES } from "@/lib/chat/capabilities";
 import { parseChatCommand } from "@/lib/chat/intent";
-import { CHAT_CAPABILITIES, executeChat } from "@/lib/chat/runCommand";
+import { whenIdle } from "@/lib/idle";
 import { track } from "@/lib/analytics/analytics";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { ProcessedResult, WorkspaceFile } from "@/lib/types";
+
+/**
+ * The executor pulls in every processing engine, so it loads on demand rather
+ * than with the page. Warmed on idle so the first command is still instant.
+ */
+const loadExecutor = () => import("@/lib/chat/runCommand");
 
 interface ChatMessage {
   id: string;
@@ -63,6 +70,9 @@ export function ChatWorkspace() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Warm the executor chunk once idle: first command instant, works offline.
+  useEffect(() => whenIdle(() => void loadExecutor().catch(() => {})), []);
+
   // Keep the latest message in view.
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -102,6 +112,7 @@ export function ChatWorkspace() {
     setBusy(true);
     setProgress(null);
     try {
+      const { executeChat } = await loadExecutor();
       const reply = await executeChat(intent, files, (note) => setProgress(note));
       setMessages((prev) => [
         ...prev,
