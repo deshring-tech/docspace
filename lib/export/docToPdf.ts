@@ -7,7 +7,7 @@
  * characters only; unsupported characters are replaced so export never
  * crashes. Full Unicode needs an embedded font (post-MVP).
  */
-import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, PDFFont, PDFImage, StandardFonts, rgb } from "pdf-lib";
 import { bytesToPdfBlob } from "@/lib/pdf/blob";
 import { DocBlock, Run } from "@/lib/doc/model";
 
