@@ -383,9 +383,10 @@ export function TextPad() {
         ))}
       </div>
       <p className="text-xs text-muted">
-        PDF export currently supports Latin characters; Word export supports all
-        languages. Signature photos are cleaned automatically — for fine control
-        use the workspace&apos;s Extract signature tool.
+        PDF export supports English and Hindi, Marathi and other Devanagari text;
+        for other languages, export to Word. Signature photos are cleaned
+        automatically — for fine control use the workspace&apos;s Extract
+        signature tool.
       </p>
       {error && <p className="text-sm text-bad">{error}</p>}
     </div>

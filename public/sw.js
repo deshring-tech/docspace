@@ -21,6 +21,7 @@ function isImmutable(pathname) {
     pathname.startsWith("/_next/static/") ||
     pathname.startsWith("/standard_fonts/") ||
     pathname.startsWith("/cmaps/") ||
+    pathname.startsWith("/fonts/") || // PDF-export fonts (e.g. Devanagari)
     pathname === "/pdf.worker.min.mjs"
   );
 }

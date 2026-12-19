@@ -119,7 +119,8 @@ lib/
   seo/toolPages.ts         Landing-page registry — add an entry, get a page
   doc/                     Rich-document model + Tiptap JSON → model converter
   export/                  docToPdf (styled-run layout engine), docToDocx,
-                           docToText (HTML/MD/TXT); markdown.ts for imports
+                           docToText (HTML/MD/TXT); markdown.ts for imports;
+                           scripts.ts (script runs + Unicode font registry)
 
 scripts/copy-pdf-worker.mjs  Postinstall: copies pdf.js assets to /public
 tests/                       Vitest suites over the pure-logic cores (npm test)
@@ -134,8 +135,15 @@ tests/                       Vitest suites over the pure-logic cores (npm test)
   cycles — the UI says so, and `examPresets.ts` is the single place to update.
 - **Files already under a target are returned untouched** — never make a file
   worse.
-- **PDF export from the pad is Latin-only for now** (pdf-lib standard fonts);
-  DOCX export is full Unicode. Embedding a Unicode font is the known next step.
+- **PDF export handles English + Devanagari (Hindi, Marathi, Nepali,
+  Sanskrit).** Latin uses the built-in Helvetica (nothing to download); words
+  are split into same-script segments (`lib/export/scripts.ts`) and Devanagari
+  is drawn with bundled Noto Sans Devanagari (OFL), fetched only when a document
+  contains it and subset into the PDF. Shaping (reordered vowel signs,
+  conjuncts) comes from fontkit's Indic shaper, which needs the
+  `regenerator-runtime` global — guarded by a regression test. Other scripts
+  degrade to "?" in PDF; DOCX export is full Unicode. Adding a script = one
+  registry entry + its fonts.
 - **"Files never leave your device" is enforced, not just promised.** The
   Content-Security-Policy (`lib/security/headers.ts`) only lets the page send
   data to itself and the public CDN serving the OCR engine/models. Scripts
@@ -150,7 +158,8 @@ tests/                       Vitest suites over the pure-logic cores (npm test)
 
 ## Roadmap (post-MVP)
 
-1. Unicode font embedding for pad→PDF (Hindi and other scripts)
+1. More scripts in pad→PDF (Bengali, Tamil, Telugu, Gujarati…) — Devanagari
+   is done; each new script is one registry entry plus its Noto fonts
 2. ML background removal + face detection for the photo maker (today's
    whitening is a deliberate, honestly-labelled flood-fill for plain walls)
 3. Protect/unlock PDFs (needs qpdf-wasm; pdf-lib cannot encrypt)
