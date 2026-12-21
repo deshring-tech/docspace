@@ -30,14 +30,22 @@ export interface ProcessedResult {
 }
 
 /** The actions the workspace can perform. */
-export type ActionId =
-  | "compress"
-  | "pages"
-  | "merge"
-  | "split"
-  | "convert"
-  | "signature"
-  | "stamp"
-  | "ocr"
-  | "photo"
-  | "images-to-pdf";
+export const ACTION_IDS = [
+  "compress",
+  "pages",
+  "merge",
+  "split",
+  "convert",
+  "signature",
+  "stamp",
+  "ocr",
+  "photo",
+  "images-to-pdf",
+] as const;
+
+export type ActionId = (typeof ACTION_IDS)[number];
+
+/** Narrows an untrusted string (e.g. a ?action= URL param) to an ActionId. */
+export function isActionId(value: string | null | undefined): value is ActionId {
+  return (ACTION_IDS as readonly string[]).includes(value ?? "");
+}

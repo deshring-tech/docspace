@@ -1,18 +1,5 @@
 import { Workspace } from "@/components/workspace/Workspace";
-import { ActionId } from "@/lib/types";
-
-const VALID_ACTIONS: ActionId[] = [
-  "compress",
-  "pages",
-  "merge",
-  "split",
-  "convert",
-  "signature",
-  "stamp",
-  "ocr",
-  "photo",
-  "images-to-pdf",
-];
+import { isActionId } from "@/lib/types";
 
 /**
  * Home = the workspace. Landing pages deep-link here with ?action, ?preset
@@ -25,9 +12,7 @@ export default async function Home({
   searchParams: Promise<{ action?: string; preset?: string; maxkb?: string }>;
 }) {
   const params = await searchParams;
-  const action = VALID_ACTIONS.includes(params.action as ActionId)
-    ? (params.action as ActionId)
-    : undefined;
+  const action = isActionId(params.action) ? params.action : undefined;
   const maxKb = params.maxkb ? parseInt(params.maxkb, 10) : undefined;
 
   return (

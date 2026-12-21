@@ -1,17 +1,27 @@
 /**
  * Programmatic SEO landing pages, generated from lib/seo/toolPages.ts.
  * Each page answers one search query and deep-links into the workspace with
- * the right action preconfigured.
+ * the right action preconfigured. Pages may be English or Hinglish; a page
+ * with a counterpart in the other language declares it via hreflang.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TOOL_PAGES, getToolPage } from "@/lib/seo/toolPages";
+import { PAGE_TEXT } from "@/lib/seo/pageText";
+import {
+  TOOL_PAGES,
+  getToolPage,
+  pageLocale,
+  relatedPages,
+  translationPair,
+} from "@/lib/seo/toolPages";
 import { absoluteUrl } from "@/lib/site";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
+
+const toolPath = (slug: string) => `/tools/${slug}`;
 
 export function generateStaticParams() {
   return TOOL_PAGES.map((page) => ({ slug: page.slug }));
@@ -21,12 +31,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const page = getToolPage(slug);
   if (!page) return {};
-  const canonical = `/tools/${page.slug}`;
+  const canonical = toolPath(page.slug);
+  const pair = translationPair(page);
   return {
     title: page.title,
     description: page.metaDescription,
-    alternates: { canonical },
-    openGraph: { title: page.title, description: page.metaDescription, url: canonical },
+    alternates: {
+      canonical,
+      // hreflang: both twins list each other; English is the default.
+      ...(pair && {
+        languages: {
+          en: toolPath(pair.en.slug),
+          hi: toolPath(pair.hi.slug),
+          "x-default": toolPath(pair.en.slug),
+        },
+      }),
+    },
+    openGraph: {
+      title: page.title,
+      description: page.metaDescription,
+      url: canonical,
+      locale: PAGE_TEXT[pageLocale(page)].ogLocale,
+    },
     twitter: { card: "summary_large_image", title: page.title, description: page.metaDescription },
   };
 }
@@ -36,17 +62,20 @@ export default async function ToolPage({ params }: PageProps) {
   const page = getToolPage(slug);
   if (!page) notFound();
 
+  const locale = pageLocale(page);
+  const text = PAGE_TEXT[locale];
   const target = page.workspaceQuery.startsWith("/")
     ? page.workspaceQuery
     : `/${page.workspaceQuery}`;
 
-  // HowTo structured data — helps this page earn rich results for its query.
+  // HowTo structured data — helps search engines understand the steps.
   const howTo = {
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: page.title,
     description: page.metaDescription,
-    url: absoluteUrl(`/tools/${page.slug}`),
+    inLanguage: locale,
+    url: absoluteUrl(toolPath(page.slug)),
     step: page.steps.map((step, index) => ({
       "@type": "HowToStep",
       position: index + 1,
@@ -55,7 +84,9 @@ export default async function ToolPage({ params }: PageProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 space-y-8">
+    // The page body carries its own language (e.g. hi-Latn for Hinglish) for
+    // screen readers and search engines; the site shell stays English.
+    <div lang={locale} className="mx-auto max-w-3xl px-4 py-12 space-y-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(howTo) }}
@@ -67,12 +98,12 @@ export default async function ToolPage({ params }: PageProps) {
           href={target}
           className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3 text-white font-medium hover:brightness-110 transition-all"
         >
-          Open in the workspace →
+          {text.openWorkspace}
         </Link>
       </div>
 
       <div className="rounded-2xl border border-edge bg-panel p-6 space-y-3">
-        <h2 className="font-semibold text-bright">How it works</h2>
+        <h2 className="font-semibold text-bright">{text.howItWorks}</h2>
         <ol className="space-y-2 text-sm text-body list-decimal list-inside">
           {page.steps.map((step) => (
             <li key={step}>{step}</li>
@@ -80,12 +111,23 @@ export default async function ToolPage({ params }: PageProps) {
         </ol>
       </div>
 
+      {page.faqs && page.faqs.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="font-semibold text-bright">{text.questions}</h2>
+          {page.faqs.map((faq) => (
+            <details key={faq.q} className="rounded-xl border border-edge bg-panel px-4 py-3 group">
+              <summary className="cursor-pointer text-sm font-medium text-bright list-none flex justify-between gap-3">
+                {faq.q}
+                <span className="text-muted group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p className="mt-2 text-sm text-body leading-relaxed">{faq.a}</p>
+            </details>
+          ))}
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-3 gap-3 text-sm">
-        {[
-          ["🔒 Private", "Files are processed in your browser and never uploaded."],
-          ["♾️ Unlimited", "No daily limits, no signup, no watermarks."],
-          ["⚡ Instant", "No queue, no server round-trip — it just runs."],
-        ].map(([title, body]) => (
+        {text.promises.map(([title, body]) => (
           <div key={title} className="rounded-xl border border-edge bg-panel p-4">
             <p className="font-medium text-bright">{title}</p>
             <p className="text-muted mt-1 text-xs leading-relaxed">{body}</p>
@@ -94,19 +136,17 @@ export default async function ToolPage({ params }: PageProps) {
       </div>
 
       <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-bright">More tools</h2>
+        <h2 className="text-sm font-semibold text-bright">{text.moreTools}</h2>
         <div className="flex flex-wrap gap-2">
-          {TOOL_PAGES.filter((p) => p.slug !== page.slug)
-            .slice(0, 10)
-            .map((p) => (
-              <Link
-                key={p.slug}
-                href={`/tools/${p.slug}`}
-                className="rounded-full border border-edge px-3 py-1.5 text-xs text-body hover:border-accent/50 hover:text-bright transition-colors"
-              >
-                {p.title.split("—")[0].trim()}
-              </Link>
-            ))}
+          {relatedPages(page).map((related) => (
+            <Link
+              key={related.slug}
+              href={toolPath(related.slug)}
+              className="rounded-full border border-edge px-3 py-1.5 text-xs text-body hover:border-accent/50 hover:text-bright transition-colors"
+            >
+              {related.title.split("—")[0].trim()}
+            </Link>
+          ))}
         </div>
       </div>
     </div>

@@ -5,7 +5,23 @@
  *
  * Growing this list is a content task, not a code task: add an entry here and
  * the page, sitemap entry, and metadata are generated automatically.
+ *
+ * Which pages exist is driven by measured Indian search demand (OpenSEO,
+ * Dec 2026): e.g. "signature resize" 90.5K/mo, "pdf kaise banaye" 12.1K/mo.
+ * Hindi speakers mostly search in Hinglish (Hindi in Latin script) — 38× more
+ * than in Devanagari for "pdf kaise banaye" — so Hindi pages are Hinglish-first.
+ * Near-identical intents share one page (e.g. "jpg to pdf" / "image to pdf")
+ * so pages don't compete with each other.
  */
+import { getPreset } from "@/lib/presets/examPresets";
+
+/** Page language. "hi-Latn" = Hindi written in Latin script (Hinglish). */
+export type PageLocale = "en" | "hi-Latn";
+
+export interface Faq {
+  q: string;
+  a: string;
+}
 
 export interface ToolPage {
   slug: string;
@@ -17,28 +33,59 @@ export interface ToolPage {
   /** Landing page copy: intro paragraph + how-to steps. */
   intro: string;
   steps: string[];
+  /** Defaults to "en". */
+  locale?: PageLocale;
+  /** Slug of the English page this one is the Hinglish counterpart of (hreflang). */
+  translationOf?: string;
+  /** Short answers to the exact questions people search for. */
+  faqs?: Faq[];
 }
 
-const KB_TARGETS = [50, 100, 200, 300, 500];
+/**
+ * A preset's spec text, e.g. "JPEG, 4×3 cm, 10–20 KB". Page copy quotes the
+ * preset registry so it can never contradict the tool; an unknown id throws,
+ * failing the build instead of shipping a wrong number.
+ */
+function requirePreset(id: string) {
+  const preset = getPreset(id);
+  if (!preset) throw new Error(`toolPages: unknown preset "${id}"`);
+  return preset;
+}
+
+function presetSpec(id: string): string {
+  return requirePreset(id).spec;
+}
+
+/** "10–20 KB" or "≤ 20 KB", straight from a preset. */
+function kbWindow(id: string): string {
+  const { minKB, maxKB } = requirePreset(id);
+  return minKB ? `${minKB}–${maxKB} KB` : `≤ ${maxKB} KB`;
+}
+
+/** Target sizes for the "compress PDF to …" family. */
+const PDF_SIZE_TARGETS = [
+  ...[50, 100, 200, 300, 500].map((kb) => ({ kb, label: `${kb} KB`, slug: `${kb}kb` })),
+  { kb: 1024, label: "1 MB", slug: "1mb" },
+];
 
 /** Generates the "compress PDF to N KB" family from one template. */
-const compressPdfPages: ToolPage[] = KB_TARGETS.map((kb) => ({
-  slug: `compress-pdf-to-${kb}kb`,
-  title: `Compress PDF to ${kb} KB Online — Free, No Upload`,
-  metaDescription: `Compress a PDF to under ${kb} KB directly in your browser. Free, unlimited, no signup — your file never leaves your device.`,
+const compressPdfPages: ToolPage[] = PDF_SIZE_TARGETS.map(({ kb, label, slug }) => ({
+  slug: `compress-pdf-to-${slug}`,
+  title: `Compress PDF to ${label} Online — Free, No Upload`,
+  metaDescription: `Compress a PDF to under ${label} directly in your browser. Free, unlimited, no signup — your file never leaves your device.`,
   workspaceQuery: `?action=compress&maxkb=${kb}`,
-  intro: `Many exam portals and government forms reject PDFs over ${kb} KB. This tool compresses your PDF to fit under ${kb} KB entirely in your browser — nothing is uploaded to any server.`,
+  intro: `Many exam portals and government forms reject PDFs over ${label}. This tool compresses your PDF to fit under ${label} entirely in your browser — nothing is uploaded to any server.`,
   steps: [
     "Drop your PDF into the workspace below.",
-    `The ${kb} KB target is already selected — press Compress.`,
+    `The ${label} target is already selected — press Compress.`,
     "Download the compressed PDF and upload it to the portal.",
   ],
 }));
 
 const imageKbPages: ToolPage[] = [20, 50, 100, 200].map((kb) => ({
   slug: `resize-image-to-${kb}kb`,
-  title: `Resize Image to ${kb} KB Online — Exact Size, Free`,
-  metaDescription: `Reduce a JPEG or PNG to exactly ${kb} KB in your browser. Free and private — the image never leaves your device.`,
+  title: `Resize Image to ${kb} KB — Photo & JPG, Exact Size, Free`,
+  metaDescription: `Reduce a photo, JPG or PNG to under ${kb} KB in your browser. Free and private — the image never leaves your device.`,
   workspaceQuery: `?action=compress&maxkb=${kb}`,
   intro: `Need an image under ${kb} KB for a form upload? This tool compresses it to fit — guaranteed under the limit, processed locally in your browser.`,
   steps: [
@@ -79,7 +126,7 @@ const examPages: ToolPage[] = [
   },
   {
     slug: "neet-photo-resize",
-    title: "NEET Photo & Signature Resizer — NTA Upload Sizes",
+    title: "NEET Photo Size & Signature Resizer — NTA Specs, Free",
     metaDescription:
       "Resize your NEET photo (10–200 KB) and signature (4–30 KB) to NTA specifications, free and in-browser.",
     workspaceQuery: "?action=compress&preset=neet-photo",
@@ -130,9 +177,11 @@ const utilityPages: ToolPage[] = [
   },
   {
     slug: "jpg-to-pdf",
-    title: "JPG to PDF Converter — Free, In-Browser, Multi-Image",
+    // One page for both "jpg to pdf" (7.48M/mo) and "image to pdf" (2.74M/mo):
+    // same intent, so a second page would only compete with this one.
+    title: "JPG to PDF — Convert Images & Photos to PDF, Free",
     metaDescription:
-      "Convert JPG, PNG or WebP images into a single PDF in your browser. Free and private.",
+      "Convert JPG, PNG or WebP images and phone photos into a single PDF in your browser. Free, private, no upload.",
     workspaceQuery: "?action=images-to-pdf",
     intro:
       "Turn photos and scans into a clean A4 PDF — one image per page, orientation handled automatically.",
@@ -215,7 +264,7 @@ const utilityPages: ToolPage[] = [
   },
   {
     slug: "passport-photo-maker",
-    title: "Passport Photo Maker — Exact Size & KB, Free Online",
+    title: "Passport Size Photo Maker — Exact Size & KB, Free Online",
     metaDescription:
       "Make a passport, visa or exam photo online: crop with head guides, whiten the background, and export at exact pixel size and KB. Free, nothing uploaded.",
     workspaceQuery: "?action=photo",
@@ -309,13 +358,343 @@ const utilityPages: ToolPage[] = [
   },
 ];
 
+/** English pages for high-demand, low-difficulty queries (volume/mo, KD 0–100). */
+const demandPages: ToolPage[] = [
+  {
+    // "compress pdf" 2.74M (KD 54), "pdf size reducer" 1.22M (KD 32), "reduce pdf size" 1.22M.
+    slug: "compress-pdf",
+    title: "Compress PDF — PDF Size Reducer Online, Free & Private",
+    metaDescription:
+      "Reduce PDF size to the exact limit a form or email accepts — 100 KB, 200 KB, 500 KB or 1 MB. Free, unlimited, in your browser, nothing uploaded.",
+    workspaceQuery: "?action=compress",
+    intro:
+      "Shrink a PDF to the size a portal, form or email will accept. Pick a target and DocSpace compresses it page by page until it fits — entirely in your browser, so private documents never touch a server.",
+    steps: [
+      "Drop your PDF into the workspace.",
+      "Choose a target size — such as Under 200 KB — or type your own.",
+      "Press Compress and download the smaller PDF.",
+    ],
+    faqs: [
+      {
+        q: "Will the text stay selectable?",
+        a: "To reach small sizes, pages are re-encoded as images, so text in the compressed copy can't be selected. Keep the original for editing and upload the compressed copy.",
+      },
+      {
+        q: "What if my PDF is already small enough?",
+        a: "It's returned untouched — DocSpace never degrades a file more than it needs to.",
+      },
+      {
+        q: "Is it safe for confidential documents?",
+        a: "Yes. The PDF is processed on your device and never uploaded; the site's security policy blocks sending files anywhere.",
+      },
+    ],
+  },
+  {
+    // "signature resize" 90.5K/mo, KD 0.
+    slug: "signature-resize",
+    title: "Signature Resize Online — 10 KB, 20 KB & Exam Sizes, Free",
+    metaDescription:
+      "Resize your signature to the exact KB and size forms require — SSC, NEET, JEE, UPSC, PAN and more. Free, in your browser, no upload.",
+    workspaceQuery: "?action=compress&preset=ssc-signature",
+    intro:
+      "Exam and government portals reject signatures that are too big, too small or the wrong shape. Pick your form's preset and DocSpace produces a JPEG inside the exact KB window. If your signature is a phone photo of paper, run Extract signature first to remove the background.",
+    steps: [
+      "Drop a photo or scan of your signature.",
+      "Choose your form's signature preset (SSC is preselected) or type a custom KB size.",
+      "Press Compress and download the upload-ready JPEG.",
+    ],
+    faqs: [
+      {
+        q: "What size should my signature be?",
+        a: `It depends on the form. SSC: ${presetSpec("ssc-signature")}. UPSC: ${presetSpec("upsc-signature")}. NEET: ${presetSpec("neet-signature")}. JEE Main: ${presetSpec("jee-signature")}. PAN: ${presetSpec("pan-signature")}. Always check the current notice.`,
+      },
+      {
+        q: "My signature photo has a grey background — is that a problem?",
+        a: "Portals often reject it. Use Extract signature to remove the paper background, then compress the clean result to the required size.",
+      },
+    ],
+  },
+  {
+    // "ssc signature resize" 6.6K/mo, KD 0 — searched more than "ssc photo resize".
+    slug: "ssc-signature-resize",
+    title: `SSC Signature Resize — ${kbWindow("ssc-signature")} JPEG, Free Online`,
+    metaDescription: `Resize your signature for SSC (CGL, CHSL, MTS, GD): ${presetSpec("ssc-signature")}. Free, in your browser, nothing uploaded.`,
+    workspaceQuery: "?action=compress&preset=ssc-signature",
+    intro: `SSC's One-Time Registration accepts a signature only within its size window — ${presetSpec("ssc-signature")}. Drop a photo or scan of your signature and DocSpace outputs a file that fits, with a warning if the image is too plain to reach the minimum.`,
+    steps: [
+      "Drop a photo or scan of your signature.",
+      "SSC Signature is preselected — press Compress.",
+      "Download the JPEG and upload it to the SSC portal.",
+    ],
+    faqs: [
+      {
+        q: "What is the SSC signature size?",
+        a: `${presetSpec("ssc-signature")}. Check the latest SSC notice before submitting.`,
+      },
+      {
+        q: "What about the SSC photo?",
+        a: `The SSC photo is ${presetSpec("ssc-photo")} — choose the SSC Photo preset in the same tool.`,
+      },
+    ],
+  },
+  {
+    // "pan card photo size" 8.1K/mo, KD 0.
+    slug: "pan-card-photo-size",
+    title: "PAN Card Photo Size — Resize Photo & Signature for PAN, Free",
+    metaDescription: `PAN card photo: ${presetSpec("pan-photo")}; signature: ${presetSpec("pan-signature")}. Resize both free in your browser.`,
+    workspaceQuery: "?action=compress&preset=pan-photo",
+    intro: `The online PAN application only accepts a photo and signature in exact sizes. DocSpace resizes both to fit — photo: ${presetSpec("pan-photo")}; signature: ${presetSpec("pan-signature")} — entirely in your browser.`,
+    steps: [
+      "Drop your photo (or signature) into the workspace.",
+      "PAN Photo is preselected — switch to PAN Signature for the signature.",
+      "Press Compress and download the files for your PAN application.",
+    ],
+    faqs: [
+      {
+        q: "What is the PAN card photo size?",
+        a: `${presetSpec("pan-photo")}. Instructions can differ between Protean (NSDL) and UTIITSL — check the form you are using.`,
+      },
+      { q: "What is the PAN card signature size?", a: `${presetSpec("pan-signature")}.` },
+    ],
+  },
+  {
+    // "jee main photo size" 880/mo, KD 0.
+    slug: "jee-main-photo-size",
+    title: "JEE Main Photo Size & Signature — Resize to NTA Specs, Free",
+    metaDescription: `JEE Main photo: ${presetSpec("jee-photo")}; signature: ${presetSpec("jee-signature")}. Crop and resize free in your browser.`,
+    workspaceQuery: "?action=photo&preset=jee-photo",
+    intro: `NTA's JEE Main form checks your photo and signature sizes on upload. Frame your photo with the head guides and export it at the JEE Main size (${presetSpec("jee-photo")}), then resize your signature (${presetSpec("jee-signature")}) with the compress tool.`,
+    steps: [
+      "Drop your photo into the workspace — JEE Photo is preselected.",
+      "Drag and zoom so your face fits the guides, then create the photo.",
+      "For the signature, open Compress / Resize and choose JEE Signature.",
+    ],
+    faqs: [
+      {
+        q: "What is the JEE Main photo size?",
+        a: `${presetSpec("jee-photo")}. Always check NTA's current information bulletin before submitting.`,
+      },
+      { q: "What is the JEE Main signature size?", a: `${presetSpec("jee-signature")}.` },
+    ],
+  },
+];
+
+/**
+ * Hinglish pages — how most Indian users search ("pdf kaise banaye" 12.1K/mo
+ * vs 320 in Devanagari). The passport page is bilingual because
+ * "पासपोर्ट साइज फोटो" itself has 4.4K/mo.
+ */
+const hinglishPages: ToolPage[] = [
+  {
+    // "photo ka size kaise kam kare" 1.3K + "photo ka kb kaise kam kare" 480.
+    slug: "photo-ka-size-kaise-kam-kare",
+    locale: "hi-Latn",
+    translationOf: "resize-image-to-50kb",
+    title: "Photo Ka Size Kaise Kam Kare — 20 KB, 50 KB, Free Online",
+    metaDescription:
+      "Exam form ke liye photo ka size (KB) kam karein — 20 KB, 50 KB ya SSC, UPSC, NEET preset. Free, bina signup, photo upload nahi hoti.",
+    workspaceQuery: "?action=compress&maxkb=50",
+    intro:
+      "Form bharte waqt ‘file size bahut bada hai’ ya ‘photo 50 KB se kam honi chahiye’ jaisi error aa rahi hai? Photo drop karein, KB target chunein (ya SSC, UPSC, NEET jaisa exam preset), aur sahi size ki JPG download karein. Sab kuch aapke browser mein hota hai.",
+    steps: [
+      "Workspace kholein aur apni photo drop karein.",
+      "50 KB pehle se chuna hai — chahein to exam preset ya apna KB size chunein.",
+      "‘Compress’ dabayein aur photo download karein.",
+    ],
+    faqs: [
+      {
+        q: "Photo ka KB kaise kam kare?",
+        a: "Upar diye tool mein photo daalein aur target KB chunein. DocSpace quality ko tab tak adjust karta hai jab tak photo limit ke andar na aa jaye — aur limit ke andar sabse achhi quality rakhta hai.",
+      },
+      {
+        q: "Kya photo ki quality kharab hogi?",
+        a: "Utni hi kam hogi jitna zaroori hai. Limit jitni badi, quality utni behtar — badi resolution wali original photo se shuru karein.",
+      },
+      {
+        q: "Exam mein minimum KB bhi maanga hai to?",
+        a: "SSC, UPSC, NEET jaise presets mein minimum aur maximum dono set hain. Agar photo minimum se chhoti ban jaye to DocSpace warning dikhata hai.",
+      },
+    ],
+  },
+  {
+    // "pdf ka size kaise kam kare" 1.3K/mo.
+    slug: "pdf-ka-size-kaise-kam-kare",
+    locale: "hi-Latn",
+    translationOf: "compress-pdf",
+    title: "PDF Ka Size Kaise Kam Kare — 100 KB, 200 KB Tak, Free",
+    metaDescription:
+      "Form ya portal ke liye PDF ka size kam karein — 100 KB, 200 KB, 500 KB ya 1 MB. Free, bina signup, PDF kahin upload nahi hoti.",
+    workspaceQuery: "?action=compress&maxkb=200",
+    intro:
+      "Portal ‘file size too large’ bol raha hai? Target size chunein — jaise 100 KB ya 200 KB — aur DocSpace aapki PDF ko us size ke andar le aayega. Seedha aapke browser mein, bina upload ke.",
+    steps: [
+      "Workspace kholein aur apni PDF drop karein.",
+      "200 KB pehle se chuna hai — zaroorat ho to ‘Under 100 KB’ ya apna size chunein.",
+      "‘Compress’ dabayein aur chhoti PDF download karein.",
+    ],
+    faqs: [
+      {
+        q: "Kya PDF ka text select ho payega?",
+        a: "Bahut chhote size tak le jaane ke liye pages ko image mein badla jata hai, isliye compressed copy ka text select nahi hota. Editing ke liye original rakhein, upload ke liye compressed copy use karein.",
+      },
+      {
+        q: "Agar PDF pehle se chhoti hai to?",
+        a: "Use bina badle wapas de diya jata hai — DocSpace file ko zaroorat se zyada kharab nahi karta.",
+      },
+      {
+        q: "Kya meri PDF safe hai?",
+        a: "Haan. PDF aapke device par hi process hoti hai, kahin upload nahi hoti.",
+      },
+    ],
+  },
+  {
+    // "pdf kaise banaye" 12.1K/mo, KD 2.
+    slug: "pdf-kaise-banaye",
+    locale: "hi-Latn",
+    title: "PDF Kaise Banaye — Photo Se Ya Likhkar, Free Online",
+    metaDescription:
+      "Mobile ya computer par PDF banayein: photos ko ek PDF mein jodein ya likhkar PDF download karein. Free, bina signup, file upload nahi hoti.",
+    workspaceQuery: "?action=images-to-pdf",
+    intro:
+      "PDF banane ke do aasaan tareeke hain: apni photos ya scan kiye documents ko ek PDF mein jodein, ya Write page par likhein (Hindi mein bhi) aur seedha PDF download karein. Sab kuch aapke browser mein hota hai — koi app install nahi, koi upload nahi.",
+    steps: [
+      "Workspace kholein aur photos drop karein (ya ‘click to browse’ dabayein).",
+      "‘Images → one PDF’ mein photos ka order set karein.",
+      "‘Create PDF’ dabayein aur PDF download karein.",
+    ],
+    faqs: [
+      {
+        q: "Likh kar PDF kaise banaye?",
+        a: "Write page kholein, apna text likhein (Hindi aur English dono), aur ‘PDF’ par click karein. Resume, application aur letter ke templates bhi hain.",
+      },
+      {
+        q: "Mobile par PDF kaise banaye?",
+        a: "Chrome ya kisi bhi browser mein yeh page kholein, photo kheenchein ya gallery se chunein, aur PDF bana lein. Koi app install karne ki zaroorat nahi.",
+      },
+      {
+        q: "Kya PDF banane ke paise lagte hain?",
+        a: "Nahi — bilkul free, bina limit aur bina watermark.",
+      },
+    ],
+  },
+  {
+    // "photo ko pdf kaise banaye" 4.4K/mo.
+    slug: "photo-ko-pdf-kaise-banaye",
+    locale: "hi-Latn",
+    translationOf: "jpg-to-pdf",
+    title: "Photo Ko PDF Kaise Banaye — JPG Se PDF, Free Online",
+    metaDescription:
+      "Ek ya kai photos ko ek PDF mein badlein — mobile ya computer par. Free, bina signup, photos upload nahi hoti.",
+    workspaceQuery: "?action=images-to-pdf",
+    intro:
+      "Marksheet, Aadhaar ya kisi document ki photo ko PDF mein badalna hai? Photos drop karein, order set karein, aur ek saaf A4 PDF download karein — har photo ek page par, seedha aapke browser mein.",
+    steps: [
+      "Workspace kholein aur apni photos drop karein.",
+      "Photos ka order arrows se set karein.",
+      "‘Create PDF’ dabayein aur PDF download karein.",
+    ],
+    faqs: [
+      {
+        q: "Kai photos ko ek PDF mein kaise jodein?",
+        a: "Saari photos ek saath drop karein — har photo ek A4 page ban jaati hai. Order arrows se badal sakte hain.",
+      },
+      {
+        q: "PDF ka size bhi kam karna ho to?",
+        a: "Bani hui PDF ko workspace mein dobara daalein aur ‘Compress / Resize’ se use 100 KB, 200 KB ya kisi bhi limit tak chhota karein.",
+      },
+    ],
+  },
+  {
+    // "passport size photo kaise banaye" 1K + "पासपोर्ट साइज फोटो" 4.4K/mo (KD 0).
+    slug: "passport-size-photo-kaise-banaye",
+    locale: "hi-Latn",
+    translationOf: "passport-photo-maker",
+    title: "Passport Size Photo Kaise Banaye — पासपोर्ट साइज फोटो Online",
+    metaDescription:
+      "Ghar par li photo se passport size photo banayein — guides ke saath crop, background safed, sahi KB. पासपोर्ट साइज फोटो free, bina upload.",
+    workspaceQuery: "?action=photo&preset=passport-photo",
+    intro:
+      "Mobile se li gayi photo se passport size photo banayein: guides ke saath chehra set karein, saadi deewar wala background safed karein, aur passport ya exam form ke liye sahi size (pixels aur KB) mein download karein. पासपोर्ट साइज फोटो — free, bina upload.",
+    steps: [
+      "Apni photo drop karein — Passport size pehle se chuna hai.",
+      "Zaroorat ho to SSC, UPSC, NEET, JEE ya PAN size chunein.",
+      "Photo ko drag aur zoom karke guides mein fit karein, phir ‘Create photo’ dabayein.",
+    ],
+    faqs: [
+      {
+        q: "Passport size photo ka size kya hota hai?",
+        a: `India mein aam taur par 3.5 × 4.5 cm. Har form ki apni pixel aur KB limit hoti hai — jaise Passport Seva: ${presetSpec("passport-photo")}. DocSpace ke presets mein yeh pehle se set hai.`,
+      },
+      {
+        q: "Kya background safed karna zaroori hai?",
+        a: "Zyada tar forms mein haan. ‘Whiten background’ saadi deewar ke saamne li gayi photo par sabse achha kaam karta hai — bheed wale background par dobara photo lein.",
+      },
+    ],
+  },
+];
+
 export const TOOL_PAGES: ToolPage[] = [
   ...compressPdfPages,
   ...imageKbPages,
   ...examPages,
   ...utilityPages,
+  ...demandPages,
+  ...hinglishPages,
 ];
 
 export function getToolPage(slug: string): ToolPage | undefined {
   return TOOL_PAGES.find((page) => page.slug === slug);
+}
+
+export function pageLocale(page: ToolPage): PageLocale {
+  return page.locale ?? "en";
+}
+
+/** A page and its other-language twin, found from either side (drives hreflang). */
+export function translationPair(page: ToolPage): { en: ToolPage; hi: ToolPage } | null {
+  if (page.translationOf) {
+    const en = getToolPage(page.translationOf);
+    return en ? { en, hi: page } : null;
+  }
+  const hi = TOOL_PAGES.find((candidate) => candidate.translationOf === page.slug);
+  return hi ? { en: page, hi } : null;
+}
+
+/** The tool a page opens ("compress", "photo", "write"…), used to group pages. */
+export function pageAction(page: ToolPage): string {
+  if (page.workspaceQuery.startsWith("/")) return page.workspaceQuery.slice(1);
+  return new URLSearchParams(page.workspaceQuery).get("action") ?? "";
+}
+
+/** Of a page's related links, how many go to pages for the same tool. */
+const SAME_TOOL_LINKS = 6;
+
+/**
+ * Pages to link from a page's "More tools" list: up to SAME_TOOL_LINKS pages
+ * for the same tool, the rest "explore" links to other tools (topped up with
+ * more same-tool pages if there aren't enough others). Within each group the
+ * same language comes first, then the pages that follow this one in the
+ * registry, wrapping around.
+ *
+ * The explore slots are what guarantee SEO coverage: a tool with a single
+ * page (e.g. merge) would otherwise never be linked, because pages in big
+ * groups fill every slot with their own tool. A test asserts no orphans.
+ */
+export function relatedPages(page: ToolPage, limit = 10): ToolPage[] {
+  const total = TOOL_PAGES.length;
+  const index = TOOL_PAGES.indexOf(page);
+  const ranked = TOOL_PAGES.filter((candidate) => candidate !== page)
+    .map((candidate) => ({
+      candidate,
+      sameTool: pageAction(candidate) === pageAction(page),
+      sameLocale: pageLocale(candidate) === pageLocale(page),
+      distance: (TOOL_PAGES.indexOf(candidate) - index + total) % total,
+    }))
+    .sort((a, b) => Number(b.sameLocale) - Number(a.sameLocale) || a.distance - b.distance);
+
+  const sameTool = ranked.filter((entry) => entry.sameTool);
+  const explore = ranked.filter((entry) => !entry.sameTool);
+  return [...sameTool.slice(0, SAME_TOOL_LINKS), ...explore, ...sameTool.slice(SAME_TOOL_LINKS)]
+    .slice(0, limit)
+    .map((entry) => entry.candidate);
 }

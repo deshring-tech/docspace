@@ -24,7 +24,7 @@ limits.
 | **OCR (scan → text)** | Workspace → OCR | tesseract.js in-browser: extract editable text, or produce a **searchable PDF** (invisible text layer). Multi-language (English, Hindi + major Indian scripts). Lazy-loaded; PDF pages reuse the shared pdf.js renderer and `mergePdfs` |
 | **Installable PWA / offline** | Everywhere | Manifest + generated icons + service worker. Because every tool is client-side, the installed app genuinely works with no connection (OCR excepted — its engine loads from a CDN). Install prompt appears only if the browser offers it, and a dismissal is remembered |
 | Scanned-PDF detection | Workspace, automatic | Probes the first page for a real text layer; a PDF without one suggests OCR |
-| Programmatic SEO pages | `/tools/[slug]` | 19 landing pages generated from a registry, each deep-linking into the workspace with the tool preconfigured |
+| Programmatic SEO pages | `/tools/[slug]` | 40 landing pages (English + Hinglish) generated from a registry, chosen by measured search demand, each deep-linking into the workspace with the tool preconfigured. Spec numbers are quoted from the preset registry; Hinglish pages carry `lang="hi-Latn"` and reciprocal hreflang with their English twins; "More tools" links rotate so every page gets internal links (tested) |
 
 Everything is client-side: pdf-lib + pdf.js + canvas + the `docx` package.
 There is no backend and no file ever leaves the device — which is also why
@@ -117,6 +117,8 @@ lib/
   presets/examPresets.ts   Exam/form/photo specs (India + US + International)
                            — the single place to edit when a spec changes
   seo/toolPages.ts         Landing-page registry — add an entry, get a page
+                           (also: hreflang pairing, related-link rotation)
+  seo/pageText.ts          Template wording per page language (en, hi-Latn)
   doc/                     Rich-document model + Tiptap JSON → model converter
   export/                  docToPdf (styled-run layout engine), docToDocx,
                            docToText (HTML/MD/TXT); markdown.ts for imports;
